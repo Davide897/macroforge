@@ -662,6 +662,7 @@
         <div class="ftog">
           <button class="tog like ${st.like ? 'on' : ''}" data-act="like" data-id="${f.id}" aria-pressed="${!!st.like}" aria-label="${esc(t('like') + ': ' + fname(f))}">${t('like')}</button>
           <button class="tog buy ${st.buy ? 'on' : ''}" data-act="buy" data-id="${f.id}" aria-pressed="${!!st.buy}" aria-label="${esc(t('buy') + ': ' + fname(f))}">${t('buy')}</button>
+          ${f.custom || (f.shared && f.mine) ? `<button class="btn small ghost" data-act="editCustom" data-id="${f.id}">${t('editFood')}</button>` : ''}
           ${f.custom ? `<button class="icon small" data-act="delCustom" data-id="${f.id}" title="${t('del')}" aria-label="${esc(t('del') + ': ' + fname(f))}">${ICON.x}</button>` : ''}
           ${f.shared && f.mine ? `<button class="icon small" data-act="delShared" data-id="${f.id}" title="${t('del')}" aria-label="${esc(t('del') + ': ' + fname(f))}">${ICON.x}</button>` : ''}
         </div></div>`;
@@ -1156,6 +1157,16 @@
           S.customFoods = S.customFoods.filter(f => f.id !== id); S.giFoods = (S.giFoods || []).filter(f => (f.foodId || f.id) !== id); delete S.foods[id]; save(); rerenderView();
         });
         return;
+      case 'editCustom': {
+        const f = fmap()[id], form = $('#customForm'), details = form && form.closest('details');
+        if (!f || (!f.custom && !(f.shared && f.mine)) || !form) return;
+        if (details) details.open = true;
+        form.outerHTML = foodForm('customForm', { editId: f.id, name: f.pt, cat: f.cat, k: f.k, p: f.p, c: f.c, f: f.f, fb: f.fb, m: f.m,
+          unit: f.unit, meas: f.meas, serving: f.por });
+        $('#customForm [name=name]')?.focus();
+        document.getElementById('customForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       case 'meals': S.profile.meals = +v; save(); if (S.plan) generate(); else rerenderView(); return;
       case 'days': S.profile.days = +v; save(); if (S.plan) generate(); else rerenderView(); return;
       case 'generate': generate(); return;
