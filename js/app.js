@@ -753,7 +753,7 @@
     window.addEventListener('afterprint', () => {
       printView.remove(); style.remove(); document.title = oldTitle;
     }, { once: true });
-    setTimeout(() => window.print(), 100);
+    window.print();
   }
 
   // Nome de uma medida, no singular ou plural ("1 colher de sopa", "2 colheres de sopa")
