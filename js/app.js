@@ -687,7 +687,7 @@
       <div class="row wrap between gap">
         <div><span class="lbl">${t('mealsTitle')}</span><div class="seg">${[3, 4, 5, 6].map(k => `<button class="${nm === k ? 'on' : ''} ${reco.ideal === k ? 'reco' : ''}" data-act="meals" data-v="${k}">${k}</button>`).join('')}</div></div>
         <div><span class="lbl">${t('daysVariants')}</span><div class="seg">${[1, 2, 3, 7].map(k => `<button class="${p.days === k ? 'on' : ''}" data-act="days" data-v="${k}">${k}</button>`).join('')}</div></div>
-        <div class="row gap"><button class="btn" data-act="generate">${t('generate')}</button>${plan ? `<button class="btn ghost" data-act="readjust">${t('readjust')}</button>` : ''}</div>
+        <div class="row gap wrap"><button class="btn" data-act="generate">${t('generate')}</button>${plan ? `<button class="btn ghost" data-act="readjust">${t('readjust')}</button><button class="btn ghost" data-act="downloadPlanPdf">${t('downloadDietPdf')}</button>` : ''}</div>
       </div>
       <p class="muted small">${t('mealsReco', { n: nm, min: reco.min, max: reco.max, per: n(T.p / nm), lo: n(reco.low), hi: n(reco.high) })}
         ${plan ? `<br>${t('generatedAt', { t: new Date(plan.createdAt).toLocaleString(S.lang === 'en' ? 'en-GB' : 'pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) })}` : ''}</p>
@@ -712,6 +712,25 @@
       <div class="meals">${day.meals.map((m, mi) => mealCard(m, mi, fm, av)).join('')}</div>
       ${suggestCard(av, T, fm)}
       ${analysisCard(plan, T, av, fm)}`;
+  }
+
+  function downloadPlanPdf() {
+    if (!S.plan || !S.plan.days.length) return;
+    const di = clamp(S.dayIdx, 0, S.plan.days.length - 1);
+    const day = S.plan.days[di], fm = fmap(), tot = MF.dayTotals(day, fm);
+    const title = `MacroForge - ${t('day', { n: di + 1 })}`;
+    const meals = day.meals.map(m => `<section class="meal"><h2>${esc(t(m.name))}</h2><ul>${m.items.map(it => {
+      const f = fm[it.id];
+      return f && it.g > 0 ? `<li><span>${esc(fname(f))}</span><strong>${n(it.g)} g</strong></li>` : '';
+    }).join('')}</ul></section>`).join('');
+    const popup = window.open('', '_blank');
+    if (!popup) { toast(t('pdfPopupBlocked')); return; }
+    popup.document.open();
+    popup.document.write(`<!doctype html><html lang="${S.lang === 'en' ? 'en' : 'pt'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+      *{box-sizing:border-box}body{font:16px/1.45 Arial,sans-serif;color:#17211b;max-width:760px;margin:36px auto;padding:0 24px}header{border-bottom:3px solid #78a943;padding-bottom:14px;margin-bottom:20px}h1{font-size:26px;margin:0 0 4px}header p{margin:0;color:#58635a}.totals{background:#f1f5ed;border-radius:10px;padding:12px 16px;margin:18px 0 22px;font-size:14px}.meal{border:1px solid #dce3da;border-radius:10px;padding:12px 16px;margin:0 0 12px;break-inside:avoid}.meal h2{font-size:18px;margin:0 0 8px;color:#36552a}.meal ul{list-style:none;padding:0;margin:0}.meal li{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border-top:1px solid #edf0ec}.meal li:first-child{border-top:0}.meal strong{white-space:nowrap}footer{margin-top:20px;color:#687168;font-size:12px}@page{size:A4;margin:16mm}@media print{body{margin:0;padding:0}}
+      </style></head><body><header><h1>MacroForge</h1><p>${esc(title)}</p></header><div class="totals">${n(tot.k)} kcal &nbsp;·&nbsp; ${t('pS')} ${n(tot.p)} g &nbsp;·&nbsp; ${t('cS')} ${n(tot.c)} g &nbsp;·&nbsp; ${t('fS')} ${n(tot.f)} g</div>${meals}<footer>${esc(t('pdfShareHint'))}</footer></body></html>`);
+    popup.document.close();
+    setTimeout(() => { try { popup.focus(); popup.print(); } catch (_) {} }, 300);
   }
 
   // Nome de uma medida, no singular ou plural ("1 colher de sopa", "2 colheres de sopa")
@@ -1086,6 +1105,7 @@
     const a = el.dataset.act, v = el.dataset.v, id = el.dataset.id;
     switch (a) {
       case 'tab': S.tab = v; save(); render(); window.scrollTo(0, 0); return;
+      case 'downloadPlanPdf': downloadPlanPdf(); return;
       case 'gi-sort': giSort = v === 'desc' ? 'desc' : 'asc'; rerenderView(); return;
       case 'suppAddSlot': {
         const s = S.supplements.find(x => x.id === id); if (!s) return;
