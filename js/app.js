@@ -608,7 +608,7 @@
     save(); if (S.tab === 'foods') { const fl = $('#foodlist'); if (fl) fl.innerHTML = foodList(); }
   }
   // Guardar um alimento: com sessão vai para o catálogo da comunidade; sem sessão (ou se falhar) fica só teu.
-  async function saveFood(food, source) {
+  async function saveFood(food, source, keepLocalOnDuplicate = false) {
     const sy = MF.sync;
     if (sy && sy.available && sy.user && navigator.onLine) {
       try {
@@ -616,6 +616,7 @@
         if (food.sid) res = { row: await sy.updateShared(food.sid, foodToRow(food, source)), created: false, updated: true };
         else res = await sy.publishFood(foodToRow(food, source));
         if (res.conflict) { upsertCustom(food); toast(t('sharedConflict')); return food; }
+        if (keepLocalOnDuplicate && !res.created && !res.updated) { upsertCustom(food); return food; }
         const sf = sharedToFood(res.row);
         if (!sf) throw new Error('invalid');
         S.sharedFoods = (S.sharedFoods || []).filter(x => x.id !== sf.id).concat(sf);
@@ -1391,7 +1392,7 @@
       if (old && old.shared && old.mine) draft.sid = old.sid;
       else if (old && old.shared) draft.id = 'c_' + Date.now().toString(36); // alimento de outra pessoa: a correção fica uma cópia só tua
       const isLabel = e.target.id === 'labelForm';
-      saveFood(draft, isLabel ? 'label' : 'manual').then(food => {
+      saveFood(draft, isLabel ? 'label' : 'manual', !!g('editId')).then(food => {
         if (food.id !== oldId && S.plan) {
           for (const day of S.plan.days) for (const meal of day.meals) for (const item of meal.items) if (item.id === oldId) item.id = food.id;
           S.plan.akey = akey();
