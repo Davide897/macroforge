@@ -723,14 +723,21 @@
       const f = fm[it.id];
       return f && it.g > 0 ? `<li><span>${esc(fname(f))}</span><strong>${n(it.g)} g</strong></li>` : '';
     }).join('')}</ul></section>`).join('');
-    const popup = window.open('', '_blank');
-    if (!popup) { toast(t('pdfPopupBlocked')); return; }
-    popup.document.open();
-    popup.document.write(`<!doctype html><html lang="${S.lang === 'en' ? 'en' : 'pt'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
-      *{box-sizing:border-box}body{font:16px/1.45 Arial,sans-serif;color:#17211b;max-width:760px;margin:36px auto;padding:0 24px}header{border-bottom:3px solid #78a943;padding-bottom:14px;margin-bottom:20px}h1{font-size:26px;margin:0 0 4px}header p{margin:0;color:#58635a}.totals{background:#f1f5ed;border-radius:10px;padding:12px 16px;margin:18px 0 22px;font-size:14px}.meal{border:1px solid #dce3da;border-radius:10px;padding:12px 16px;margin:0 0 12px;break-inside:avoid}.meal h2{font-size:18px;margin:0 0 8px;color:#36552a}.meal ul{list-style:none;padding:0;margin:0}.meal li{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border-top:1px solid #edf0ec}.meal li:first-child{border-top:0}.meal strong{white-space:nowrap}footer{margin-top:20px;color:#687168;font-size:12px}@page{size:A4;margin:16mm}@media print{body{margin:0;padding:0}}
-      </style></head><body><header><h1>MacroForge</h1><p>${esc(title)}</p></header><div class="totals">${n(tot.k)} kcal &nbsp;·&nbsp; ${t('pS')} ${n(tot.p)} g &nbsp;·&nbsp; ${t('cS')} ${n(tot.c)} g &nbsp;·&nbsp; ${t('fS')} ${n(tot.f)} g</div>${meals}<footer>${esc(t('pdfShareHint'))}</footer></body></html>`);
-    popup.document.close();
-    setTimeout(() => { try { popup.focus(); popup.print(); } catch (_) {} }, 300);
+    document.getElementById('mf-plan-pdf-view')?.remove();
+    document.getElementById('mf-plan-pdf-style')?.remove();
+    const printView = document.createElement('div');
+    printView.id = 'mf-plan-pdf-view';
+    printView.innerHTML = `<header><h1>MacroForge</h1><p>${esc(title)}</p></header><div class="totals">${n(tot.k)} kcal &nbsp;·&nbsp; ${t('pS')} ${n(tot.p)} g &nbsp;·&nbsp; ${t('cS')} ${n(tot.c)} g &nbsp;·&nbsp; ${t('fS')} ${n(tot.f)} g</div>${meals}<footer>${esc(t('pdfShareHint'))}</footer>`;
+    const style = document.createElement('style');
+    style.id = 'mf-plan-pdf-style';
+    style.textContent = `@page{size:A4;margin:16mm}@media screen{#mf-plan-pdf-view{display:none!important}}@media print{body>*:not(#mf-plan-pdf-view){display:none!important}#mf-plan-pdf-view{display:block!important;position:absolute;inset:0 auto auto 0;width:100%;max-width:760px;margin:0 auto;padding:0 8mm;box-sizing:border-box;font:16px/1.45 Arial,sans-serif;color:#17211b}#mf-plan-pdf-view *{box-sizing:border-box}#mf-plan-pdf-view header{border-bottom:3px solid #78a943;padding-bottom:14px;margin-bottom:20px}#mf-plan-pdf-view h1{font-size:26px;margin:0 0 4px}#mf-plan-pdf-view header p{margin:0;color:#58635a}#mf-plan-pdf-view .totals{background:#f1f5ed;border-radius:10px;padding:12px 16px;margin:18px 0 22px;font-size:14px}#mf-plan-pdf-view .meal{border:1px solid #dce3da;border-radius:10px;padding:12px 16px;margin:0 0 12px;break-inside:avoid}#mf-plan-pdf-view .meal h2{font-size:18px;margin:0 0 8px;color:#36552a}#mf-plan-pdf-view .meal ul{list-style:none;padding:0;margin:0}#mf-plan-pdf-view .meal li{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border-top:1px solid #edf0ec}#mf-plan-pdf-view .meal li:first-child{border-top:0}#mf-plan-pdf-view .meal strong{white-space:nowrap}#mf-plan-pdf-view footer{margin-top:20px;color:#687168;font-size:12px}}`;
+    document.body.append(printView, style);
+    const oldTitle = document.title;
+    document.title = title;
+    window.addEventListener('afterprint', () => {
+      printView.remove(); style.remove(); document.title = oldTitle;
+    }, { once: true });
+    setTimeout(() => window.print(), 100);
   }
 
   // Nome de uma medida, no singular ou plural ("1 colher de sopa", "2 colheres de sopa")

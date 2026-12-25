@@ -62,7 +62,7 @@
       foodWeightNote: 'Carnes, peixe, ovos, cereais e legumes: pesar depois de cozinhar. Fruta, salada e produtos prontos: pesar como são consumidos.', shopWeightNote: 'As quantidades são o peso cozinhado usado no plano, não o peso seco ou cru antes de cozinhar.',
       // Plano
       noFoods: 'Ainda não há alimentos disponíveis. Escolhe o que gostas e o que consegues comprar.',
-      goFoods: 'Escolher alimentos', generate: 'Gerar nova dieta', readjust: 'Reajustar quantidades', downloadDietPdf: 'Guardar dieta em PDF', pdfPopupBlocked: 'Permite pop-ups para abrir a exportação em PDF.', pdfShareHint: 'Guarda este PDF e anexa-o à conversa no WhatsApp.',
+      goFoods: 'Escolher alimentos', generate: 'Gerar nova dieta', readjust: 'Reajustar quantidades', downloadDietPdf: 'Guardar dieta em PDF', pdfShareHint: 'Guarda este PDF e anexa-o à conversa no WhatsApp.',
       daysVariants: 'Dias diferentes', day: 'Dia {n}', noPlan: 'Carrega em "Gerar nova dieta".',
       breakfast: 'Pequeno-almoço', morningSnack: 'Lanche da manhã', lunch: 'Almoço', afternoonSnack: 'Lanche',
       dinner: 'Jantar', supper: 'Ceia',
@@ -237,7 +237,7 @@
       custom: 'yours', del: 'Delete', confirmDel: 'Delete this food?', fiberG: 'Fibre (g)',
       foodWeightNote: 'Meat, fish, eggs, grains and vegetables: weigh after cooking. Fruit, salad and ready-to-eat foods: weigh as consumed.', shopWeightNote: 'Amounts are the cooked weights used in the plan, not the dry or raw purchase weights.',
       noFoods: 'No foods available yet. Pick what you like and what you can buy.',
-      goFoods: 'Pick foods', generate: 'Generate new diet', readjust: 'Readjust amounts', downloadDietPdf: 'Save diet as PDF', pdfPopupBlocked: 'Allow pop-ups to open the PDF export.', pdfShareHint: 'Save this PDF and attach it to your WhatsApp conversation.',
+      goFoods: 'Pick foods', generate: 'Generate new diet', readjust: 'Readjust amounts', downloadDietPdf: 'Save diet as PDF', pdfShareHint: 'Save this PDF and attach it to your WhatsApp conversation.',
       daysVariants: 'Different days', day: 'Day {n}', noPlan: 'Press "Generate new diet".',
       breakfast: 'Breakfast', morningSnack: 'Morning snack', lunch: 'Lunch', afternoonSnack: 'Snack',
       dinner: 'Dinner', supper: 'Evening snack',
