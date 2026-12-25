@@ -4,6 +4,7 @@
   let S = MF.store.load();
   let photoURLs = [];
   let foodQuery = '';
+  let editReturnTab = null;
 
   const $ = s => document.querySelector(s);
   const ask = (msg, opts) => MF.ui.confirm(msg, opts); // caixa própria (dialog.js), em vez de confirm()
@@ -467,6 +468,19 @@
   // ---------------- Leitura do rótulo por foto ----------------
   let LS = { status: 'idle' }; // estado da leitura (não é guardado)
   const macroLine = f => `${n(f.k)} kcal · ${t('pS')} ${n(f.p, 1)} · ${t('cS')} ${n(f.c, 1)} · ${t('fS')} ${n(f.f, 1)} <span class="dim">/ 100 g</span>`;
+  function openCustomFoodEditor(id) {
+    const f = fmap()[id], form = $('#customForm');
+    if (!f || (!f.custom && !(f.shared && f.mine)) || !form) return false;
+    const details = form.closest('details');
+    if (details) details.open = true;
+    form.outerHTML = foodForm('customForm', { editId: f.id, name: f.pt, cat: f.cat, k: f.k, p: f.p, c: f.c, f: f.f, fb: f.fb, m: f.m,
+      unit: f.unit, meas: f.meas, serving: f.por });
+    const edited = $('#customForm');
+    edited?.querySelector('[name=name]')?.focus();
+    edited?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return true;
+  }
+
   function labelBox() {
     if (LS.status === 'reading') return `<div class="note info"><span><span class="spinner"></span> ${t('labelReading')}</span></div>`;
     if (LS.status === 'error') return `<div class="note warn"><span>${t('lerr_' + LS.error)}</span> <button class="btn small ghost" data-act="labelManual">${t('manual')}</button></div>
@@ -777,6 +791,7 @@
         ${qtyField(f, it, mi, ii)}
         <div class="imac muted">${n(f.k * q)} kcal · ${t('pS')} ${n(f.p * q)} · ${t('cS')} ${n(f.c * q)} · ${t('fS')} ${n(f.f * q)}</div>
         <div class="iact">
+          ${f.custom || (f.shared && f.mine) ? `<button class="btn small ghost" data-act="editCustom" data-id="${f.id}">${t('editUnit')}</button>` : ''}
           <select data-act="swap" data-m="${mi}" data-i="${ii}" ${alts.length ? '' : 'disabled'} title="${t('swap')}" aria-label="${esc(t('swap') + ' ' + fname(f))}"><option value="">⇄</option>${alts.map(a => `<option value="${a.id}">${esc(fname(a))}</option>`).join('')}</select>
           <button class="icon small ${it.locked ? 'on' : ''}" data-act="lock" data-m="${mi}" data-i="${ii}" title="${t('lock')}" aria-label="${esc(t('lock') + ': ' + fname(f))}" aria-pressed="${!!it.locked}">${it.locked ? ICON.lock : ICON.unlock}</button>
           <button class="icon small" data-act="remove" data-m="${mi}" data-i="${ii}" title="${t('remove')}" aria-label="${esc(t('remove') + ': ' + fname(f))}">${ICON.x}</button>
@@ -1158,13 +1173,12 @@
         });
         return;
       case 'editCustom': {
-        const f = fmap()[id], form = $('#customForm'), details = form && form.closest('details');
-        if (!f || (!f.custom && !(f.shared && f.mine)) || !form) return;
-        if (details) details.open = true;
-        form.outerHTML = foodForm('customForm', { editId: f.id, name: f.pt, cat: f.cat, k: f.k, p: f.p, c: f.c, f: f.f, fb: f.fb, m: f.m,
-          unit: f.unit, meas: f.meas, serving: f.por });
-        $('#customForm [name=name]')?.focus();
-        document.getElementById('customForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const f = fmap()[id];
+        if (!f || (!f.custom && !(f.shared && f.mine))) return;
+        if (S.tab === 'plan') {
+          editReturnTab = 'plan'; S.tab = 'foods'; save(); render();
+          requestAnimationFrame(() => openCustomFoodEditor(id));
+        } else openCustomFoodEditor(id);
         return;
       }
       case 'meals': S.profile.meals = +v; save(); if (S.plan) generate(); else rerenderView(); return;
@@ -1372,14 +1386,21 @@
     }
     if (e.target.id === 'customForm' || e.target.id === 'labelForm') {
       const draft = foodFromForm(fd);
+      const oldId = draft.id;
       const old = fmap()[draft.id];
       if (old && old.shared && old.mine) draft.sid = old.sid;
       else if (old && old.shared) draft.id = 'c_' + Date.now().toString(36); // alimento de outra pessoa: a correção fica uma cópia só tua
       const isLabel = e.target.id === 'labelForm';
       saveFood(draft, isLabel ? 'label' : 'manual').then(food => {
+        if (food.id !== oldId && S.plan) {
+          for (const day of S.plan.days) for (const meal of day.meals) for (const item of meal.items) if (item.id === oldId) item.id = food.id;
+          S.plan.akey = akey();
+        }
         if (isLabel) LS = { status: 'done', savedId: food.id, food: LS.food };
         addFoodToGI(food);
-        rerenderView();
+        const returnTab = editReturnTab; editReturnTab = null;
+        if (returnTab) { S.tab = returnTab; save(); render(); toast(t('unitSaved')); }
+        else rerenderView();
       });
     }
   });
