@@ -735,25 +735,92 @@
     const di = clamp(S.dayIdx, 0, S.plan.days.length - 1);
     const day = S.plan.days[di], fm = fmap(), tot = MF.dayTotals(day, fm);
     const title = `MacroForge - ${t('day', { n: di + 1 })}`;
-    const meals = day.meals.map(m => `<section class="meal"><h2>${esc(t(m.name))}</h2><ul>${m.items.map(it => {
-      const f = fm[it.id];
-      return f && it.g > 0 ? `<li><span>${esc(fname(f))}</span><strong>${n(it.g)} g</strong></li>` : '';
-    }).join('')}</ul></section>`).join('');
-    document.getElementById('mf-plan-pdf-view')?.remove();
-    document.getElementById('mf-plan-pdf-style')?.remove();
-    const printView = document.createElement('div');
-    printView.id = 'mf-plan-pdf-view';
-    printView.innerHTML = `<header><h1>MacroForge</h1><p>${esc(title)}</p></header><div class="totals">${n(tot.k)} kcal &nbsp;·&nbsp; ${t('pS')} ${n(tot.p)} g &nbsp;·&nbsp; ${t('cS')} ${n(tot.c)} g &nbsp;·&nbsp; ${t('fS')} ${n(tot.f)} g</div>${meals}<footer>${esc(t('pdfShareHint'))}</footer>`;
-    const style = document.createElement('style');
-    style.id = 'mf-plan-pdf-style';
-    style.textContent = `@page{size:A4;margin:16mm}@media screen{#mf-plan-pdf-view{display:none!important}}@media print{body>*:not(#mf-plan-pdf-view){display:none!important}#mf-plan-pdf-view{display:block!important;position:absolute;inset:0 auto auto 0;width:100%;max-width:760px;margin:0 auto;padding:0 8mm;box-sizing:border-box;font:16px/1.45 Arial,sans-serif;color:#17211b}#mf-plan-pdf-view *{box-sizing:border-box}#mf-plan-pdf-view header{border-bottom:3px solid #78a943;padding-bottom:14px;margin-bottom:20px}#mf-plan-pdf-view h1{font-size:26px;margin:0 0 4px}#mf-plan-pdf-view header p{margin:0;color:#58635a}#mf-plan-pdf-view .totals{background:#f1f5ed;border-radius:10px;padding:12px 16px;margin:18px 0 22px;font-size:14px}#mf-plan-pdf-view .meal{border:1px solid #dce3da;border-radius:10px;padding:12px 16px;margin:0 0 12px;break-inside:avoid}#mf-plan-pdf-view .meal h2{font-size:18px;margin:0 0 8px;color:#36552a}#mf-plan-pdf-view .meal ul{list-style:none;padding:0;margin:0}#mf-plan-pdf-view .meal li{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border-top:1px solid #edf0ec}#mf-plan-pdf-view .meal li:first-child{border-top:0}#mf-plan-pdf-view .meal strong{white-space:nowrap}#mf-plan-pdf-view footer{margin-top:20px;color:#687168;font-size:12px}}`;
-    document.body.append(printView, style);
-    const oldTitle = document.title;
-    document.title = title;
-    window.addEventListener('afterprint', () => {
-      printView.remove(); style.remove(); document.title = oldTitle;
-    }, { once: true });
-    window.print();
+    const lines = [
+      { text: 'MacroForge', size: 23, bold: true, gap: 0 },
+      { text: title, size: 12, gap: 3 },
+      { text: `${n(tot.k)} kcal  |  ${t('pS')} ${n(tot.p)} g  |  ${t('cS')} ${n(tot.c)} g  |  ${t('fS')} ${n(tot.f)} g`, size: 10, gap: 10 },
+    ];
+    for (const meal of day.meals) {
+      lines.push({ text: t(meal.name), size: 16, bold: true, gap: 14 });
+      for (const it of meal.items) {
+        const f = fm[it.id];
+        if (f && it.g > 0) lines.push({ text: `${fname(f)}  -  ${n(it.g)} g`, size: 11, gap: 2 });
+      }
+      lines.push({ text: '', size: 5, gap: 3 });
+    }
+    lines.push({ text: t('pdfShareHint'), size: 9, gap: 10 });
+    const winAnsi = new Map([[0x20ac, 0x80], [0x201a, 0x82], [0x0192, 0x83], [0x201e, 0x84], [0x2026, 0x85], [0x2020, 0x86], [0x2021, 0x87], [0x02c6, 0x88], [0x2030, 0x89], [0x0160, 0x8a], [0x2039, 0x8b], [0x0152, 0x8c], [0x017d, 0x8e], [0x2018, 0x91], [0x2019, 0x92], [0x201c, 0x93], [0x201d, 0x94], [0x2022, 0x95], [0x2013, 0x96], [0x2014, 0x97], [0x02dc, 0x98], [0x2122, 0x99], [0x0161, 0x9a], [0x203a, 0x9b], [0x0153, 0x9c], [0x017e, 0x9e], [0x0178, 0x9f]]);
+    const pdfLiteral = value => {
+      let out = '';
+      for (const ch of String(value)) {
+        let cp = ch.codePointAt(0);
+        if (winAnsi.has(cp)) cp = winAnsi.get(cp);
+        else if (cp > 255 || (cp >= 0x80 && cp < 0xa0)) cp = 0x3f;
+        if (cp === 0x28 || cp === 0x29 || cp === 0x5c) out += '\\';
+        out += String.fromCharCode(cp);
+      }
+      return `(${out})`;
+    };
+    const byteString = value => Uint8Array.from(value, ch => ch.charCodeAt(0) & 255);
+    const pages = [[]];
+    let y = 790;
+    for (const line of lines) {
+      y -= line.gap;
+      const max = line.size >= 16 ? 48 : 76;
+      const words = line.text ? line.text.split(/\s+/) : [''];
+      const wrapped = [];
+      let current = '';
+      for (const word of words) {
+        const next = current ? `${current} ${word}` : word;
+        if (next.length > max && current) { wrapped.push(current); current = word; }
+        else current = next;
+      }
+      if (current || !wrapped.length) wrapped.push(current);
+      for (const text of wrapped) {
+        if (y < 48) { pages.push([]); y = 790; }
+        pages[pages.length - 1].push(`BT /${line.bold ? 'F2' : 'F1'} ${line.size} Tf 50 ${y} Td ${pdfLiteral(text)} Tj ET`);
+        y -= line.size + 7;
+      }
+    }
+    const objects = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      `<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ')}] /Count ${pages.length} >>`,
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    ];
+    pages.forEach((commands, i) => {
+      const content = commands.join('\n');
+      objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`);
+      objects.push(`<< /Length ${byteString(content).length} >>\nstream\n${content}\nendstream`);
+    });
+    const chunks = [byteString('%PDF-1.4\n')], offsets = [0];
+    let length = chunks[0].length;
+    objects.forEach((object, i) => {
+      offsets.push(length);
+      const chunk = byteString(`${i + 1} 0 obj\n${object}\nendobj\n`);
+      chunks.push(chunk); length += chunk.length;
+    });
+    const xrefAt = length;
+    let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i < offsets.length; i++) xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    xref += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF`;
+    chunks.push(byteString(xref));
+    const pdf = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+    let offset = 0;
+    for (const chunk of chunks) { pdf.set(chunk, offset); offset += chunk.length; }
+    const filename = `MacroForge-dia-${di + 1}.pdf`;
+    const file = new File([pdf], filename, { type: 'application/pdf' });
+    const shareData = { title, files: [file] };
+    if (navigator.share && navigator.canShare?.(shareData)) {
+      navigator.share(shareData).catch(error => { if (error.name !== 'AbortError') savePdfFile(file, filename); });
+      return;
+    }
+    savePdfFile(file, filename);
+  }
+  function savePdfFile(file, filename) {
+    const url = URL.createObjectURL(file), link = document.createElement('a');
+    link.href = url; link.download = filename; document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   // Nome de uma medida, no singular ou plural ("1 colher de sopa", "2 colheres de sopa")
