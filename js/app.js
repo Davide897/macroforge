@@ -348,7 +348,7 @@
       detail: t('giNoVerifiedValue'), source: 'https://glycemicindex.com/gi-search/' }];
     S.giFoods = S.giFoods.filter(row => (row.foodId || row.id) !== food.id).concat(entries);
     save();
-    toast(match ? t('giAddedFound') : t('giAddedUnknown'));
+    toast(matches.length ? t('giAddedFound') : t('giAddedUnknown'));
   }
   function giListHTML() {
     const q = giQuery.trim().toLocaleLowerCase(S.lang === 'en' ? 'en-GB' : 'pt-PT');
