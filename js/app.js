@@ -778,7 +778,9 @@
     const step = cur[0] === 'g' ? (MF.stepOf(f) >= 10 ? 5 : 1) : 0.5;
     const sel = units.length > 1
       ? `<select data-act="qtyUnit" data-m="${mi}" data-i="${ii}" aria-label="${esc(t('unitOf', { f: fname(f) }))}">${units.map(([k]) => `<option value="${esc(k)}" ${k === cur[0] ? 'selected' : ''}>${esc(measName(f, k, 2))}</option>`).join('')}</select>`
-      : '<span>g</span>';
+      : (f.custom || f.shared)
+        ? `<button type="button" class="unit-edit" data-act="editCustom" data-id="${f.id}" title="${esc(t('addUnitOf', { f: fname(f) }))}" aria-label="${esc(t('addUnitOf', { f: fname(f) }))}">g +</button>`
+        : '<span>g</span>';
     return `<div class="iqty"><input type="number" inputmode="decimal" min="0" step="${step}" value="${val}" data-act="qty" data-m="${mi}" data-i="${ii}" aria-label="${esc(t('qtyOf', { f: fname(f) }))}">${sel}</div>`;
   }
   function mealCard(m, mi, fm, av) {
@@ -792,7 +794,6 @@
         ${qtyField(f, it, mi, ii)}
         <div class="imac muted">${n(f.k * q)} kcal · ${t('pS')} ${n(f.p * q)} · ${t('cS')} ${n(f.c * q)} · ${t('fS')} ${n(f.f * q)}</div>
         <div class="iact">
-          ${f.custom || (f.shared && f.mine) ? `<button class="btn small ghost" data-act="editCustom" data-id="${f.id}">${t('editUnit')}</button>` : ''}
           <select data-act="swap" data-m="${mi}" data-i="${ii}" ${alts.length ? '' : 'disabled'} title="${t('swap')}" aria-label="${esc(t('swap') + ' ' + fname(f))}"><option value="">⇄</option>${alts.map(a => `<option value="${a.id}">${esc(fname(a))}</option>`).join('')}</select>
           <button class="icon small ${it.locked ? 'on' : ''}" data-act="lock" data-m="${mi}" data-i="${ii}" title="${t('lock')}" aria-label="${esc(t('lock') + ': ' + fname(f))}" aria-pressed="${!!it.locked}">${it.locked ? ICON.lock : ICON.unlock}</button>
           <button class="icon small" data-act="remove" data-m="${mi}" data-i="${ii}" title="${t('remove')}" aria-label="${esc(t('remove') + ': ' + fname(f))}">${ICON.x}</button>
@@ -1174,12 +1175,24 @@
         });
         return;
       case 'editCustom': {
-        const f = fmap()[id];
-        if (!f || (!f.custom && !(f.shared && f.mine))) return;
+        let foodId = id, f = fmap()[foodId];
+        if (!f) return;
+        if (!f.custom && !(f.shared && f.mine)) {
+          if (!f.shared) return;
+          const localId = 'c_' + Date.now().toString(36);
+          const local = { ...f, id: localId, custom: true };
+          delete local.shared; delete local.mine; delete local.sid;
+          S.customFoods.push(local); S.foods[localId] = { like: true, buy: true };
+          if (S.plan) {
+            for (const day of S.plan.days) for (const meal of day.meals) for (const item of meal.items) if (item.id === foodId) item.id = localId;
+            S.plan.akey = akey();
+          }
+          save(); foodId = localId; f = local;
+        }
         if (S.tab === 'plan') {
           editReturnTab = 'plan'; S.tab = 'foods'; save(); render();
-          requestAnimationFrame(() => openCustomFoodEditor(id));
-        } else openCustomFoodEditor(id);
+          requestAnimationFrame(() => openCustomFoodEditor(foodId));
+        } else openCustomFoodEditor(foodId);
         return;
       }
       case 'meals': S.profile.meals = +v; save(); if (S.plan) generate(); else rerenderView(); return;

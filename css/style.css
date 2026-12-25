@@ -149,6 +149,8 @@ h2.inline { display: inline; } details form { margin-top: 14px; }
 .item.locked .iqty input { border-color: var(--accent); }
 .iname { grid-area: name; display: flex; flex-direction: column; min-width: 0; } .iname small { font-size: 12px; }
 .iqty { grid-area: qty; display: flex; align-items: center; gap: 4px; } .iqty input { text-align: right; padding: 6px 8px; } .iqty span { color: var(--muted); font-size: 13px; }
+.iqty .unit-edit { min-width: 44px; height: 30px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.iqty .unit-edit:hover { color: var(--text); border-color: var(--accent); }
 .imac { grid-area: mac; font-size: 12px; font-variant-numeric: tabular-nums; }
 .iact { grid-area: act; display: flex; gap: 4px; } .iact select { width: 44px; padding: 5px; height: 30px; cursor: pointer; }
 select.add { margin-top: 10px; color: var(--muted); }
