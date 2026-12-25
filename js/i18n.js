@@ -57,7 +57,7 @@
       quickBasics: 'Seleção rápida: básicos', allBuy: 'Tudo o que gosto, compro', clearSel: 'Limpar seleção',
       customTitle: 'Adicionar um alimento que falta (com sessão iniciada fica disponível para todos)', name: 'Nome', kcalAuto: 'kcal (vazio = calcula)',
       category: 'Categoria', mealsFor: 'Serve para', mB: 'Pequeno-almoço', mM: 'Almoço/jantar', mS: 'Lanche',
-      unitG: 'Peso de 1 unidade em g (opcional)', unitName: 'Nome da unidade (ex.: barra)', add: 'Adicionar',
+      unitG: 'Peso de 1 unidade em gramas', unitName: 'Nome da unidade (ex.: fatia)', unitWeightRequired: 'Indica quantos gramas pesa uma unidade para poderes usar esta opção.', add: 'Adicionar',
       custom: 'teu', editFood: 'Editar', editUnit: 'Editar unidade', addUnitOf: 'Definir unidade (ex.: fatia) para {f}', unitSaved: 'Unidade guardada. Escolhe-a no seletor da quantidade.', del: 'Apagar', confirmDel: 'Apagar este alimento?', fiberG: 'Fibra (g)',
       foodWeightNote: 'Carnes, peixe, ovos, cereais e legumes: pesar depois de cozinhar. Fruta, salada e produtos prontos: pesar como são consumidos.', shopWeightNote: 'As quantidades são o peso cozinhado usado no plano, não o peso seco ou cru antes de cozinhar.',
       // Plano
@@ -233,7 +233,7 @@
       quickBasics: 'Quick pick: basics', allBuy: 'I can buy all I like', clearSel: 'Clear selection',
       customTitle: 'Add a missing food (when signed in, it becomes available to everyone)', name: 'Name', kcalAuto: 'kcal (empty = auto)',
       category: 'Category', mealsFor: 'Good for', mB: 'Breakfast', mM: 'Lunch/dinner', mS: 'Snack',
-      unitG: 'Weight of 1 unit in g (optional)', unitName: 'Unit name (e.g. bar)', add: 'Add',
+      unitG: 'Weight of 1 unit in grams', unitName: 'Unit name (e.g. slice)', unitWeightRequired: 'Enter the weight of one unit in grams to use this option.', add: 'Add',
       custom: 'yours', editFood: 'Edit', editUnit: 'Edit unit', addUnitOf: 'Set a unit (e.g. slice) for {f}', unitSaved: 'Unit saved. Choose it in the quantity selector.', del: 'Delete', confirmDel: 'Delete this food?', fiberG: 'Fibre (g)',
       foodWeightNote: 'Meat, fish, eggs, grains and vegetables: weigh after cooking. Fruit, salad and ready-to-eat foods: weigh as consumed.', shopWeightNote: 'Amounts are the cooked weights used in the plan, not the dry or raw purchase weights.',
       noFoods: 'No foods available yet. Pick what you like and what you can buy.',

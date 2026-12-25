@@ -1274,6 +1274,7 @@
   const NUM_FIELDS = { age: 1, height: 1, weight: 1, bodyfat: 1, protein: 1, fat: 1, carbs: 1, kcalPos: 1, activity: 1 };
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.name === 'ug' && el.form && ['customForm', 'labelForm'].includes(el.form.id)) el.setCustomValidity('');
     if (el.dataset.act === 'search') { foodQuery = el.value; $('#foodlist').innerHTML = foodList(); return; }
     if (el.dataset.act === 'gi-search') { giQuery = el.value; $('.gi-list').innerHTML = giListHTML(); return; }
     const k = el.dataset.bind; if (!k) return;
@@ -1399,6 +1400,15 @@
       save(); rerenderView(); return;
     }
     if (e.target.id === 'customForm' || e.target.id === 'labelForm') {
+      const unitName = String(g('un') || '').trim();
+      const unitWeight = e.target.elements.ug;
+      unitWeight.setCustomValidity('');
+      if (unitName && !(+g('ug') > 0)) {
+        unitWeight.setCustomValidity(t('unitWeightRequired'));
+        unitWeight.reportValidity();
+        unitWeight.focus();
+        return;
+      }
       const draft = foodFromForm(fd);
       const oldId = draft.id;
       const old = fmap()[draft.id];
